@@ -13,7 +13,7 @@ interface ResultsDashboardProps {
   totalRepaymentAmount: number;
   amortizationSchedule: AmortizationRow[];
   payInterestDuringMoratorium: boolean;
-  studyInIndia: boolean;
+  marginRule: "india" | "none" | "abroad";
   eligibleCSIS: boolean;
   taxBracket: number;
   expectedSalary: number;
@@ -32,7 +32,7 @@ export default function ResultsDashboard({
   totalRepaymentAmount,
   amortizationSchedule,
   payInterestDuringMoratorium,
-  studyInIndia,
+  marginRule,
   eligibleCSIS,
   taxBracket,
   expectedSalary,
@@ -123,7 +123,7 @@ export default function ResultsDashboard({
       ["Monthly EMI Payable", formatCurrencyPDF(finalEMI)],
       ["Debt-To-Income (DTI) Ratio", `${dtiRatio.toFixed(1)}% (${dtiText})`],
       ["Collateral Requirement Status", collateralRequired ? `Tangible Collateral Required (Bank loan > Rs. 7.5L = Rs. ${new Intl.NumberFormat("en-IN").format(Math.round(bankDisbursementAmount))})` : "100% Collateral-Free (Bank loan <= Rs. 7.5L under CGFSEL)"],
-      ["Student Margin Funding Required", `${formatCurrencyPDF(studentMarginAmount)} (${totalPrincipal > 400000 ? (studyInIndia ? "5% India margin" : "15% Abroad margin") : "0% under 4L"})`],
+      ["Student Margin Funding Required", `${formatCurrencyPDF(studentMarginAmount)} (${totalPrincipal > 400000 && marginRule !== "none" ? (marginRule === "india" ? "5% India margin" : "15% Abroad margin") : "0% Margin"})`],
       ["Total Government Subsidized Interest Saved", formatCurrencyPDF(totalSubsidizedInterestSaved)],
       ["Total Tax Saved via Section 80E (8 Years)", formatCurrencyPDF(totalTaxSaved)],
       ["Net Effective EMI Phase Interest Rate", `${effectiveInterestRate.toFixed(2)}% (Tax Bracket: ${taxBracket}%)`]
@@ -293,14 +293,14 @@ export default function ResultsDashboard({
       {activeTab === "advisor" && (
         <div className="advisor-tab-content">
           {/* Expected Salary & DTI Health Card */}
-          <div className="advisor-card health-card">
+          <div className={`advisor-card health-card ${dtiStatus}`}>
             <div className="card-header">
               <h3>Debt-to-Income (DTI) Health Meter</h3>
               <span className={`status-badge ${dtiStatus}`}>{dtiText}</span>
             </div>
             
             <div className="dti-metric-block">
-              <div className="metric-val">
+              <div className={`metric-val ${dtiStatus}`}>
                 {hasSalary ? `${dtiRatio.toFixed(1)}%` : "—"}
               </div>
               <div className="metric-label">
@@ -317,7 +317,7 @@ export default function ResultsDashboard({
               />
             </div>
 
-            <div className="advisor-advice">
+            <div className={`advisor-advice ${dtiStatus}`}>
               <strong>Smart Guidance:</strong>
               {dtiStatus === "safe" && (
                 <p>
@@ -354,23 +354,31 @@ export default function ResultsDashboard({
               <div className="card-icon">{collateralRequired ? "🏢" : "🛡️"}</div>
               <div className="card-info">
                 <h4>Collateral Status</h4>
+                <div className={`card-metric ${collateralRequired ? "danger" : "safe"}`}>
+                  {collateralRequired ? "Tangible Collateral Required" : "100% Collateral-Free!"}
+                </div>
                 <p>
                   {collateralRequired 
-                    ? "Tangible Collateral Security Required. Under IBA rules, loans exceeding ₹7.5 Lakhs require bank-approved security (property, FD, etc.) or strong co-signer assets."
-                    : "100% Collateral-Free! Under the Govt CGFSEL scheme, education loans up to ₹7.5 Lakhs require NO collateral or third-party guarantee."}
+                    ? `Under IBA rules, loans exceeding ₹7.5 Lakhs require bank-approved tangible security (property, FD, etc.) or strong co-signer assets. Your current bank loan is ${formatCurrency(bankDisbursementAmount)}.`
+                    : "Under the Govt CGFSEL scheme, education loans up to ₹7.5 Lakhs require NO collateral or third-party guarantee."}
                 </p>
               </div>
             </div>
 
             {/* Margin Funding Card */}
-            <div className="indicator-card margin-funding">
+            <div className={`indicator-card ${totalPrincipal <= 400000 || marginRule === "none" ? "collateral-free" : "margin-active"}`}>
               <div className="card-icon">💸</div>
               <div className="card-info">
                 <h4>Margin Money Requirement</h4>
+                <div className={`card-metric ${totalPrincipal <= 400000 || marginRule === "none" ? "safe" : "warning"}`}>
+                  {totalPrincipal <= 400000 || marginRule === "none"
+                    ? "0% Margin Required"
+                    : `${formatCurrency(studentMarginAmount)} Self-Funding (${marginRule === "india" ? "5%" : "15%"})`}
+                </div>
                 <p>
-                  {totalPrincipal <= 400000 
-                    ? "0% Margin. Under ₹4 Lakhs, the bank funds 100% of college costs. No self-funding required."
-                    : `Student margin of ${studyInIndia ? "5% (Studies in India)" : "15% (Studies Abroad)"} is active. You self-fund ${formatCurrency(studentMarginAmount)} and the bank finances ${formatCurrency(bankDisbursementAmount)}.`}
+                  {totalPrincipal <= 400000 || marginRule === "none"
+                    ? "No self-funding or margin money is required. The bank will finance 100% of college costs."
+                    : `Student margin of ${marginRule === "india" ? "5% (Studies in India)" : "15% (Studies Abroad)"} is active. You self-fund ${formatCurrency(studentMarginAmount)} and the bank finances ${formatCurrency(bankDisbursementAmount)}.`}
                 </p>
               </div>
             </div>
@@ -380,10 +388,13 @@ export default function ResultsDashboard({
               <div className="card-icon">🏛️</div>
               <div className="card-info">
                 <h4>Central Sector Subsidy (CSIS)</h4>
+                <div className={`card-metric ${eligibleCSIS ? "purple" : "muted"}`}>
+                  {eligibleCSIS ? `${formatCurrency(totalSubsidizedInterestSaved)} Saved!` : "Not Active"}
+                </div>
                 <p>
                   {eligibleCSIS 
                     ? `Active Benefit! The Government of India pays the simple interest during your course + grace period. You save a net total of ${formatCurrency(totalSubsidizedInterestSaved)}!`
-                    : "Not active. Eligible students (parental income <= 4.5L p.a. doing professional courses in India) receive 100% interest subsidy from the government during study."}
+                    : "Eligible students (parental income <= 4.5L p.a. doing professional courses in India) receive 100% interest subsidy from the government during study."}
                 </p>
               </div>
             </div>
@@ -393,10 +404,13 @@ export default function ResultsDashboard({
               <div className="card-icon">📈</div>
               <div className="card-info">
                 <h4>Section 80E Tax Benefits</h4>
+                <div className={`card-metric ${taxBracket > 0 ? "info" : "muted"}`}>
+                  {taxBracket > 0 ? `${formatCurrency(totalTaxSaved)} Tax Saved` : "No Tax Benefit Configured"}
+                </div>
                 <p>
                   {taxBracket > 0 
                     ? `Deduction Active! Total tax rebate estimated at ${formatCurrency(totalTaxSaved)} over the first 8 years of repayment. Net effective interest rate is reduced to ${effectiveInterestRate.toFixed(2)}%.`
-                    : "No tax benefit configured. Indian co-applicants paying income tax can claim a 100% rebate on all education loan interest payments for 8 consecutive years."}
+                    : "Indian co-applicants paying income tax can claim a 100% rebate on all education loan interest payments for 8 consecutive years."}
                 </p>
               </div>
             </div>

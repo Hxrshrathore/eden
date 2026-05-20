@@ -792,18 +792,38 @@ body {
 }
 
 .status-badge.safe {
-  border: 1px solid rgba(16, 185, 129, 0.4);
+  background: rgba(16, 185, 129, 0.12);
+  border: 1px solid rgba(16, 185, 129, 0.3);
   color: #10b981;
 }
 
 .status-badge.moderate {
-  border: 1px solid rgba(245, 158, 11, 0.4);
+  background: rgba(245, 158, 11, 0.12);
+  border: 1px solid rgba(245, 158, 11, 0.3);
   color: #f59e0b;
 }
 
 .status-badge.critical {
-  border: 1px solid rgba(239, 68, 68, 0.4);
+  background: rgba(239, 68, 68, 0.12);
+  border: 1px solid rgba(239, 68, 68, 0.3);
   color: var(--danger);
+}
+
+/* Subtle dynamic border and background gradient for DTI card */
+.health-card {
+  transition: border-color 0.3s ease, box-shadow 0.3s ease;
+}
+.health-card.safe {
+  border-color: rgba(16, 185, 129, 0.2);
+  background: linear-gradient(180deg, rgba(16, 185, 129, 0.02) 0%, rgba(0, 0, 0, 0) 100%), var(--card-bg);
+}
+.health-card.moderate {
+  border-color: rgba(245, 158, 11, 0.2);
+  background: linear-gradient(180deg, rgba(245, 158, 11, 0.02) 0%, rgba(0, 0, 0, 0) 100%), var(--card-bg);
+}
+.health-card.critical {
+  border-color: rgba(239, 68, 68, 0.2);
+  background: linear-gradient(180deg, rgba(239, 68, 68, 0.02) 0%, rgba(0, 0, 0, 0) 100%), var(--card-bg);
 }
 
 .dti-metric-block {
@@ -816,7 +836,12 @@ body {
   line-height: 1;
   color: var(--text-primary);
   letter-spacing: -0.04em;
+  transition: color 0.3s ease;
 }
+
+.dti-metric-block .metric-val.safe { color: #10b981; }
+.dti-metric-block .metric-val.moderate { color: #f59e0b; }
+.dti-metric-block .metric-val.critical { color: var(--danger); }
 
 @media (min-width: 480px) {
   .dti-metric-block .metric-val {
@@ -833,16 +858,17 @@ body {
 
 /* Apple-style thin hairline gauge */
 .meter-container {
-  background: #2c2c2e;
-  height: 4px;
-  border-radius: 2px;
+  background: #222224;
+  height: 6px;
+  border-radius: 3px;
   overflow: hidden;
   margin-bottom: 1.25rem;
+  border: 1px solid rgba(255, 255, 255, 0.04);
 }
 
 .meter-bar {
   height: 100%;
-  border-radius: 2px;
+  border-radius: 3px;
   transition: width 0.4s ease-in-out;
 }
 
@@ -855,6 +881,7 @@ body {
   padding-left: 0.9rem;
   font-size: 0.82rem;
   line-height: 1.5;
+  transition: border-color 0.3s ease;
 }
 
 @media (min-width: 480px) {
@@ -862,6 +889,10 @@ body {
     font-size: 0.85rem;
   }
 }
+
+.advisor-advice.safe { border-left-color: #10b981; }
+.advisor-advice.moderate { border-left-color: #f59e0b; }
+.advisor-advice.critical { border-left-color: var(--danger); }
 
 .advisor-advice strong {
   display: block;
@@ -889,12 +920,40 @@ body {
   display: flex;
   gap: 0.8rem;
   align-items: flex-start;
+  transition: all 0.3s ease;
 }
 
-.indicator-card.requires-security { border-left: 2px solid var(--danger); }
-.indicator-card.collateral-free { border-left: 2px solid var(--safe); }
-.indicator-card.subsidy-active { border-left: 2px solid #8b5cf6; }
-.indicator-card.tax-benefit-active { border-left: 2px solid var(--accent-primary); }
+/* Beautiful dynamic indicator card border glow and background gradients */
+.indicator-card.requires-security { 
+  border-color: rgba(239, 68, 68, 0.2);
+  background: linear-gradient(180deg, rgba(239, 68, 68, 0.015) 0%, rgba(0, 0, 0, 0) 100%), var(--card-bg);
+  border-left: 3px solid var(--danger); 
+}
+.indicator-card.collateral-free { 
+  border-color: rgba(16, 185, 129, 0.2);
+  background: linear-gradient(180deg, rgba(16, 185, 129, 0.015) 0%, rgba(0, 0, 0, 0) 100%), var(--card-bg);
+  border-left: 3px solid var(--safe); 
+}
+.indicator-card.margin-active { 
+  border-color: rgba(245, 158, 11, 0.2);
+  background: linear-gradient(180deg, rgba(245, 158, 11, 0.015) 0%, rgba(0, 0, 0, 0) 100%), var(--card-bg);
+  border-left: 3px solid #f59e0b; 
+}
+.indicator-card.subsidy-active { 
+  border-color: rgba(168, 85, 247, 0.25);
+  background: linear-gradient(180deg, rgba(168, 85, 247, 0.02) 0%, rgba(0, 0, 0, 0) 100%), var(--card-bg);
+  border-left: 3px solid #a855f7; 
+}
+.indicator-card.subsidy-inactive,
+.indicator-card.tax-benefit-inactive {
+  border-left: 3px solid var(--card-border);
+  opacity: 0.75;
+}
+.indicator-card.tax-benefit-active { 
+  border-color: rgba(0, 113, 227, 0.25);
+  background: linear-gradient(180deg, rgba(0, 113, 227, 0.02) 0%, rgba(0, 0, 0, 0) 100%), var(--card-bg);
+  border-left: 3px solid var(--accent-primary); 
+}
 
 .card-icon {
   font-size: 1.1rem;
@@ -906,9 +965,28 @@ body {
 .card-info h4 {
   font-size: 0.85rem;
   font-weight: 600;
-  margin-bottom: 0.2rem;
+  margin-bottom: 0.15rem;
   color: var(--text-primary);
 }
+
+/* Large dynamic metric highlights inside indicator cards */
+.card-metric {
+  font-size: 1.15rem;
+  font-weight: 700;
+  margin: 0.25rem 0 0.35rem 0;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+}
+
+.card-metric.safe { color: #10b981; }
+.card-metric.warning { color: #f59e0b; }
+.card-metric.danger { color: var(--danger); }
+.card-metric.info { color: #0071e3; }
+.card-metric.purple { color: #a855f7; }
+.card-metric.muted { color: var(--text-secondary); font-weight: 600; }
 
 .card-info p {
   font-size: 0.76rem;

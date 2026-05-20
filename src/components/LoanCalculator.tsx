@@ -23,7 +23,7 @@ export default function LoanCalculator() {
   const [payInterestDuringMoratorium, setPayInterestDuringMoratorium] = useState<boolean>(false);
 
   // Smart & Indian Regulatory States
-  const [studyInIndia, setStudyInIndia] = useState<boolean>(true);
+  const [marginRule, setMarginRule] = useState<"india" | "none" | "abroad">("india");
   const [eligibleCSIS, setEligibleCSIS] = useState<boolean>(false);
   const [taxBracket, setTaxBracket] = useState<number>(0);
   const [expectedSalary, setExpectedSalary] = useState<number>(60000);
@@ -96,7 +96,13 @@ export default function LoanCalculator() {
     // Nil up to ₹4L, 5% for India studies above ₹4L, 15% for Abroad studies above ₹4L
     let marginPercentage = 0;
     if (tPrincipal > 400000) {
-      marginPercentage = studyInIndia ? 0.05 : 0.15;
+      if (marginRule === "india") {
+        marginPercentage = 0.05;
+      } else if (marginRule === "abroad") {
+        marginPercentage = 0.15;
+      } else {
+        marginPercentage = 0;
+      }
     }
     const studentMarginAmount = tPrincipal * marginPercentage;
     const bankDisbursementAmount = tPrincipal - studentMarginAmount;
@@ -252,7 +258,7 @@ export default function LoanCalculator() {
     moratoriumMonths,
     compoundingFreq,
     payInterestDuringMoratorium,
-    studyInIndia,
+    marginRule,
     eligibleCSIS,
     taxBracket
   ]);
@@ -442,20 +448,27 @@ export default function LoanCalculator() {
                 <div className="toggle-group">
                   <button
                     type="button"
-                    className={`toggle-btn ${studyInIndia ? "active" : ""}`}
-                    onClick={() => setStudyInIndia(true)}
+                    className={`toggle-btn ${marginRule === "india" ? "active" : ""}`}
+                    onClick={() => setMarginRule("india")}
                   >
                     India
                   </button>
                   <button
                     type="button"
-                    className={`toggle-btn ${!studyInIndia ? "active" : ""}`}
-                    onClick={() => setStudyInIndia(false)}
+                    className={`toggle-btn ${marginRule === "none" ? "active" : ""}`}
+                    onClick={() => setMarginRule("none")}
+                  >
+                    No Margin
+                  </button>
+                  <button
+                    type="button"
+                    className={`toggle-btn ${marginRule === "abroad" ? "active" : ""}`}
+                    onClick={() => setMarginRule("abroad")}
                   >
                     Abroad
                   </button>
                 </div>
-                <small>Margin req: 5% in India, 15% Abroad (For loans &gt; 4L)</small>
+                <small>Margin req: 5% in India, 0% for No Margin, 15% Abroad (For loans &gt; 4L)</small>
               </div>
 
               <div className="input-group">
@@ -506,7 +519,7 @@ export default function LoanCalculator() {
             totalRepaymentAmount={totalRepaymentAmount}
             amortizationSchedule={amortizationSchedule}
             payInterestDuringMoratorium={payInterestDuringMoratorium}
-            studyInIndia={studyInIndia}
+            marginRule={marginRule}
             eligibleCSIS={eligibleCSIS}
             taxBracket={taxBracket}
             expectedSalary={expectedSalary}
