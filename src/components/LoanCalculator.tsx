@@ -32,9 +32,10 @@ export default function LoanCalculator() {
     const initial: Semester[] = [];
     for (let i = 1; i <= 4; i++) {
       initial.push({
-        id: `sem-${i}`,
+        id: crypto.randomUUID(),
         name: `Semester ${i}`,
-        fields: [{ id: Math.random().toString(36).substr(2, 9), name: "Tuition Fee", amount: i === 1 ? 100000 : 0 }],
+        // BUG FIX: use crypto.randomUUID() for stable unique IDs
+        fields: [{ id: crypto.randomUUID(), name: "Tuition Fee", amount: i === 1 ? 100000 : 0 }],
       });
     }
     return initial;
@@ -43,24 +44,23 @@ export default function LoanCalculator() {
   // UI Guided Input Tab state
   const [activeInputTab, setActiveInputTab] = useState<"setup" | "semesters" | "advisor">("setup");
 
-  // Clone specific semester expenses to all other semesters
+  // BUG FIX: read sourceSem inside the functional updater so it is never stale
   const cloneSemesterToAll = (sourceSemId: string) => {
-    const sourceSem = semesters.find((s) => s.id === sourceSemId);
-    if (!sourceSem) return;
-
-    setSemesters((prev) =>
-      prev.map((sem) => {
+    setSemesters((prev) => {
+      const sourceSem = prev.find((s) => s.id === sourceSemId);
+      if (!sourceSem) return prev;
+      return prev.map((sem) => {
         if (sem.id === sourceSemId) return sem;
         return {
           ...sem,
           fields: sourceSem.fields.map((f) => ({
-            id: Math.random().toString(36).substr(2, 9),
+            id: crypto.randomUUID(),
             name: f.name,
             amount: f.amount,
           })),
         };
-      })
-    );
+      });
+    });
   };
 
   // Smart calculations and Indian banking guidelines engine
@@ -77,35 +77,65 @@ export default function LoanCalculator() {
     totalTaxSaved,
     effectiveInterestRate
   } = useMemo(() => {
-    // 1. Inputs clamping and validation for crash/exploit safety
-    const clampedSimpleRate = Math.min(100, Math.max(0, simpleInterestRate || 0));
-    const clampedCompoundRate = Math.min(100, Math.max(0, compoundInterestRate || 0));
-    const clampedTenure = Math.min(50, Math.max(1, repaymentTenureYears || 1));
-    const clampedMoratorium = Math.min(120, Math.max(0, moratoriumMonths || 0));
+    // 1. Inputs clamping — IBA-governed hard limits for Indian education loans
+    const clampedSimpleRate = Math.min(20, Math.max(0, simpleInterestRate || 0));   // Realistic: 0–20%
+    const clampedCompoundRate = Math.min(20, Math.max(0, compoundInterestRate || 0)); // Realistic: 0–20%
+    const clampedTenure = Math.min(15, Math.max(1, repaymentTenureYears || 1));    // IBA max: 15 years
+    // IBA max moratorium = course duration + 1 year. Max course = 5 years (60m) + 12m grace = 72m
+    const clampedMoratorium = Math.min(72, Math.max(0, moratoriumMonths || 0));
 
-    const studyMonths = semesters.length * 6; // Assume 6 months per semester
+    const studyMonths = semesters.length * 6; // 6 months per semester
     let tPrincipal = 0;
-    
+
+    // Pre-compute total principal so margin % is available for interest accrual
+    semesters.forEach((sem) => {
+      tPrincipal += sem.fields.reduce((acc, f) => acc + (f.amount || 0), 0);
+    });
+
+    // 2. Margin Money Calculation (IBA Guideline)
+    // Nil up to ₹4L, 5% for India studies above ₹4L, 15% for Abroad studies above ₹4L
+    let marginPercentage = 0;
+    if (tPrincipal > 400000) {
+      marginPercentage = studyInIndia ? 0.05 : 0.15;
+    }
+    const studentMarginAmount = tPrincipal * marginPercentage;
+    const bankDisbursementAmount = tPrincipal - studentMarginAmount;
+    // Each semester's disbursed fraction (bank pays proportionally per semester)
+    const bankFraction = tPrincipal > 0 ? bankDisbursementAmount / tPrincipal : 1;
+
     // EWS CSIS Interest Subsidy & student simple interest tracking
+    // BUG FIX: Interest must accrue on the bank-disbursed portion only, not full principal.
+    // The student's own margin is self-funded — no interest is charged on it.
     let cumulativeSubsidizedSoFar = 0;
     let tSubsidizedInterestSaved = 0;
     let tStudentInterestAccrued = 0;
 
     semesters.forEach((sem, index) => {
       const semTotal = sem.fields.reduce((acc, f) => acc + (f.amount || 0), 0);
-      tPrincipal += semTotal;
+      // Only the bank-disbursed fraction of each semester attracts loan interest
+      const semDisbursed = semTotal * bankFraction;
 
-      // Interest accrues from the disbursement moment (semester start) to moratorium end
-      const accrualMonths = studyMonths - (index * 6) + clampedMoratorium;
-      const semInterestFull = semTotal * (clampedSimpleRate / 100) * (accrualMonths / 12);
+      // Interest accrues from disbursement moment (semester start).
+      // If student pays interest during moratorium, we only accrue for the study period
+      // remaining (loan interest is serviced monthly — it doesn't capitalize).
+      // If student does NOT pay during moratorium, interest accrues through full moratorium.
+      const studyMonthsRemaining = studyMonths - (index * 6); // months left in study from this sem
+      const accrualMonths = payInterestDuringMoratorium
+        ? studyMonthsRemaining                           // Only study period — moratorium interest paid separately
+        : studyMonthsRemaining + clampedMoratorium;      // Study + full moratorium capitalizes
+      const semInterestFull = semDisbursed * (clampedSimpleRate / 100) * (accrualMonths / 12);
 
       if (eligibleCSIS) {
-        // IBA CSIS rules: full subsidy capped at ₹10 Lakhs cumulative principal
+        // IBA CSIS rules: full subsidy capped at ₹10 Lakhs cumulative disbursed principal
+        // CSIS covers study + moratorium period regardless of payInterestDuringMoratorium
+        const csisMoratoriumMonths = studyMonthsRemaining + clampedMoratorium;
+        const csisFullInterest = semDisbursed * (clampedSimpleRate / 100) * (csisMoratoriumMonths / 12);
         const remainingCap = Math.max(0, 1000000 - cumulativeSubsidizedSoFar);
-        const subsidizedPrincipal = Math.min(semTotal, remainingCap);
-        const nonSubsidizedPrincipal = semTotal - subsidizedPrincipal;
+        const subsidizedPrincipal = Math.min(semDisbursed, remainingCap);
+        const nonSubsidizedPrincipal = semDisbursed - subsidizedPrincipal;
+        const subsidizedFraction = semDisbursed > 0 ? subsidizedPrincipal / semDisbursed : 0;
 
-        const subsidizedInterest = subsidizedPrincipal * (clampedSimpleRate / 100) * (accrualMonths / 12);
+        const subsidizedInterest = csisFullInterest * subsidizedFraction;
         const nonSubsidizedInterest = nonSubsidizedPrincipal * (clampedSimpleRate / 100) * (accrualMonths / 12);
 
         tSubsidizedInterestSaved += subsidizedInterest;
@@ -116,17 +146,12 @@ export default function LoanCalculator() {
       }
     });
 
-    // 2. Margin Money Calculation (IBA Guideline)
-    // Nil up to 4L, 5% for India studies above 4L, 15% for Abroad studies above 4L
-    let marginPercentage = 0;
-    if (tPrincipal > 400000) {
-      marginPercentage = studyInIndia ? 0.05 : 0.15;
-    }
-    const studentMarginAmount = tPrincipal * marginPercentage;
-    const bankDisbursementAmount = tPrincipal - studentMarginAmount;
-
-    // Remaining principal to be paid via compound interest EMI phase
-    const tAtMoratoriumEnd = payInterestDuringMoratorium ? tPrincipal : (tPrincipal + tStudentInterestAccrued);
+    // Repayment principal = bank-disbursed amount (student already paid margin upfront)
+    // BUG FIX: EMI repayment is only on bankDisbursementAmount, not full tPrincipal.
+    // If interest was paid during moratorium, no interest capitalizes; otherwise it does.
+    const tAtMoratoriumEnd = payInterestDuringMoratorium
+      ? bankDisbursementAmount
+      : (bankDisbursementAmount + tStudentInterestAccrued);
 
     let emi = 0;
     let tRepaymentAmount = 0;
@@ -135,7 +160,6 @@ export default function LoanCalculator() {
     
     if (tAtMoratoriumEnd > 0 && n > 0) {
       if (clampedCompoundRate > 0) {
-        // Calculate monthly interest rate (r)
         let r = 0;
         if (compoundingFreq === "monthly") {
           r = clampedCompoundRate / 12 / 100;
@@ -145,52 +169,54 @@ export default function LoanCalculator() {
         }
 
         emi = (tAtMoratoriumEnd * r * Math.pow(1 + r, n)) / (Math.pow(1 + r, n) - 1);
-        tRepaymentAmount = emi * n;
-        
+
         let currentBalance = tAtMoratoriumEnd;
         for (let i = 1; i <= n; i++) {
           const interestPayment = currentBalance * r;
           let principalPayment = emi - interestPayment;
 
-          // Rounding correction for the final month to guarantee exact zero balance
+          // Rounding correction: last month clears the exact remaining balance
           if (i === n) {
             principalPayment = currentBalance;
+            // FIX: final EMI = remaining principal + its interest, NOT a raw EMI clone
+            const finalEMIRow = principalPayment + interestPayment;
+            amortizationSchedule.push({
+              month: i,
+              emi: finalEMIRow,
+              principalPaid: principalPayment,
+              interestPaid: interestPayment,
+              balance: 0,
+            });
             currentBalance = 0;
           } else {
             currentBalance -= principalPayment;
+            amortizationSchedule.push({
+              month: i,
+              emi: principalPayment + interestPayment,
+              principalPaid: principalPayment,
+              interestPaid: interestPayment,
+              balance: Math.max(0, currentBalance),
+            });
           }
-          
-          amortizationSchedule.push({
-            month: i,
-            emi: principalPayment + interestPayment,
-            principalPaid: principalPayment,
-            interestPaid: interestPayment,
-            balance: Math.max(0, currentBalance)
-          });
         }
+        // FIX: derive total from actual schedule to avoid rounding mismatch with the formula
+        tRepaymentAmount = amortizationSchedule.reduce((s, r) => s + r.emi, 0);
       } else {
-        // 0% Compound Interest Edge-Case
+        // 0% Compound Interest Edge-Case: equal principal payments
         emi = tAtMoratoriumEnd / n;
-        tRepaymentAmount = tAtMoratoriumEnd;
-        
         let currentBalance = tAtMoratoriumEnd;
         for (let i = 1; i <= n; i++) {
-          let principalPayment = emi;
-          if (i === n) {
-            principalPayment = currentBalance;
-            currentBalance = 0;
-          } else {
-            currentBalance -= principalPayment;
-          }
-          
+          const principalPayment = i === n ? currentBalance : emi;
+          currentBalance -= principalPayment;
           amortizationSchedule.push({
             month: i,
             emi: principalPayment,
             principalPaid: principalPayment,
             interestPaid: 0,
-            balance: Math.max(0, currentBalance)
+            balance: Math.max(0, currentBalance),
           });
         }
+        tRepaymentAmount = tAtMoratoriumEnd; // 0% interest — total = principal exactly
       }
     }
 
@@ -231,15 +257,24 @@ export default function LoanCalculator() {
     taxBracket
   ]);
 
+  const formatCurrencyCompact = (value: number) =>
+    new Intl.NumberFormat("en-IN", {
+      style: "currency",
+      currency: "INR",
+      maximumFractionDigits: 0,
+    }).format(value);
+
   return (
     <div className="calculator-container">
       <header className="app-header">
-        <h1>EduLoan <span className="highlight-text">Pro</span></h1>
-        <p>Intelligent Education Loan & Indian Debt Advisor</p>
+        <h1>EDEN</h1>
+        <p className="app-subtitle">Education Debt &amp; Expense Navigator</p>
+        <p className="app-tagline">Navigate your education debt intelligently.</p>
       </header>
 
       <div className="grid-layout">
-        <div className="input-section">
+        {/* On mobile: Results appear first (order-1 below handles this via CSS) */}
+        <div className="input-section" style={{ order: 2 }}>
           {/* Segmented Apple-Style Tab Navigation */}
           <div className="input-tabs-nav">
             <button
@@ -254,14 +289,14 @@ export default function LoanCalculator() {
               className={`input-tab-btn ${activeInputTab === "semesters" ? "active" : ""}`}
               onClick={() => setActiveInputTab("semesters")}
             >
-              2. Semester Expenses
+              2. Expenses
             </button>
             <button
               type="button"
               className={`input-tab-btn ${activeInputTab === "advisor" ? "active" : ""}`}
               onClick={() => setActiveInputTab("advisor")}
             >
-              3. Smart Settings
+              3. Settings
             </button>
           </div>
 
@@ -274,28 +309,30 @@ export default function LoanCalculator() {
                 <label>Simple Interest Rate (% p.a)</label>
                 <input
                   type="number"
+                  inputMode="decimal"
                   step="0.1"
                   min="0"
-                  max="100"
+                  max="20"
                   value={simpleInterestRate}
-                  onChange={(e) => setSimpleInterestRate(Math.min(100, Math.max(0, Number(e.target.value))))}
+                  onChange={(e) => setSimpleInterestRate(Math.min(20, Math.max(0, Number(e.target.value))))}
                   className="input-field"
                 />
-                <small>Charged during study & moratorium period</small>
+                <small>Charged during study &amp; moratorium period (typical: 8–11%)</small>
               </div>
 
               <div className="input-group">
                 <label>Compound Interest Rate (% p.a)</label>
                 <input
                   type="number"
+                  inputMode="decimal"
                   step="0.1"
                   min="0"
-                  max="100"
+                  max="20"
                   value={compoundInterestRate}
-                  onChange={(e) => setCompoundInterestRate(Math.min(100, Math.max(0, Number(e.target.value))))}
+                  onChange={(e) => setCompoundInterestRate(Math.min(20, Math.max(0, Number(e.target.value))))}
                   className="input-field"
                 />
-                <small>Charged during EMI repayment phase</small>
+                <small>Charged during EMI repayment phase (typical: 8–11%)</small>
               </div>
 
               <div className="input-group">
@@ -322,13 +359,15 @@ export default function LoanCalculator() {
                 <label>Moratorium Period (Months)</label>
                 <input
                   type="number"
+                  inputMode="numeric"
                   min="0"
-                  max="120"
+                  max="72"
+                  step="1"
                   value={moratoriumMonths}
-                  onChange={(e) => setMoratoriumMonths(Math.min(120, Math.max(0, Number(e.target.value))))}
+                  onChange={(e) => setMoratoriumMonths(Math.min(72, Math.max(0, Number(e.target.value))))}
                   className="input-field"
                 />
-                <small>Grace period post-graduation (Standard: 12 months)</small>
+                <small>Grace period post-graduation. Standard: 12 months (IBA max: 72 months)</small>
               </div>
 
               <div className="input-group">
@@ -356,12 +395,15 @@ export default function LoanCalculator() {
                 <label>Repayment Tenure (Years)</label>
                 <input
                   type="number"
+                  inputMode="numeric"
                   min="1"
-                  max="50"
+                  max="15"
+                  step="1"
                   value={repaymentTenureYears}
-                  onChange={(e) => setRepaymentTenureYears(Math.min(50, Math.max(1, Number(e.target.value))))}
+                  onChange={(e) => setRepaymentTenureYears(Math.min(15, Math.max(1, Number(e.target.value))))}
                   className="input-field"
                 />
+                <small>IBA maximum repayment tenure: 15 years</small>
               </div>
             </div>
           )}
@@ -384,13 +426,15 @@ export default function LoanCalculator() {
                 <label>Expected Monthly Salary Post-Graduation (₹)</label>
                 <input
                   type="number"
+                  inputMode="numeric"
                   min="0"
+                  max="500000"
                   value={expectedSalary}
-                  onChange={(e) => setExpectedSalary(Math.max(0, Number(e.target.value)))}
+                  onChange={(e) => setExpectedSalary(Math.min(500000, Math.max(0, Number(e.target.value))))}
                   className="input-field emphasis"
                   placeholder="e.g. 60000"
                 />
-                <small>Used to calculate Debt Health & guide against traps</small>
+                <small>Used to calculate Debt Health &amp; guide against traps</small>
               </div>
 
               <div className="input-group">
@@ -432,7 +476,7 @@ export default function LoanCalculator() {
                     Ineligible
                   </button>
                 </div>
-                <small>Parental Income &le; 4.5L p.a. (Capped up to 10L loan)</small>
+                <small>Parental Income ≤ 4.5L p.a. (Capped up to 10L loan)</small>
               </div>
 
               <div className="input-group">
@@ -453,7 +497,7 @@ export default function LoanCalculator() {
           )}
         </div>
 
-        <div className="results-section">
+        <div className="results-section" style={{ order: 1 }}>
           <ResultsDashboard
             totalPrincipal={totalPrincipal}
             totalSimpleInterest={totalSimpleInterest}
@@ -472,6 +516,24 @@ export default function LoanCalculator() {
             totalTaxSaved={totalTaxSaved}
             effectiveInterestRate={effectiveInterestRate}
           />
+        </div>
+      </div>
+
+      {/* Mobile Sticky EMI Summary Bar */}
+      <div className="emi-sticky-bar">
+        <div className="emi-sticky-left">
+          <div className="emi-sticky-label">Monthly EMI</div>
+          <div className="emi-sticky-value">{formatCurrencyCompact(finalEMI)}</div>
+        </div>
+        <div className="emi-sticky-right">
+          <div className="emi-sticky-chip">
+            Principal
+            <span>{formatCurrencyCompact(totalPrincipal)}</span>
+          </div>
+          <div className="emi-sticky-chip">
+            Total
+            <span>{formatCurrencyCompact(totalRepaymentAmount)}</span>
+          </div>
         </div>
       </div>
     </div>

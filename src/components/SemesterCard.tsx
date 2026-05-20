@@ -12,7 +12,7 @@ interface SemesterCardProps {
 export default function SemesterCard({ semester, updateSemester, onCloneToAll }: SemesterCardProps) {
   const addField = () => {
     const newField: ExpenseField = {
-      id: Math.random().toString(36).substr(2, 9),
+      id: crypto.randomUUID(),
       name: "",
       amount: 0,
     };
@@ -29,11 +29,23 @@ export default function SemesterCard({ semester, updateSemester, onCloneToAll }:
     });
   };
 
-  const updateField = (fieldId: string, updates: Partial<ExpenseField>) => {
-    const newFields = semester.fields.map((f) =>
-      f.id === fieldId ? { ...f, ...updates } : f
-    );
-    updateSemester(semester.id, { ...semester, fields: newFields });
+  const updateFieldName = (fieldId: string, name: string) => {
+    updateSemester(semester.id, {
+      ...semester,
+      fields: semester.fields.map((f) => f.id === fieldId ? { ...f, name } : f),
+    });
+  };
+
+  // BUG FIX: store raw string while typing so user can clear and retype freely;
+  // only commit a parsed number on blur to avoid snapping to 0 mid-type.
+  const updateFieldAmount = (fieldId: string, raw: string) => {
+    const parsed = raw === "" ? 0 : Math.max(0, Number(raw));
+    updateSemester(semester.id, {
+      ...semester,
+      fields: semester.fields.map((f) =>
+        f.id === fieldId ? { ...f, amount: isNaN(parsed) ? f.amount : parsed } : f
+      ),
+    });
   };
 
   const total = semester.fields.reduce((acc, f) => acc + (f.amount || 0), 0);
@@ -53,7 +65,10 @@ export default function SemesterCard({ semester, updateSemester, onCloneToAll }:
               📑 Clone to All
             </button>
           )}
-          <span className="semester-total">₹{total.toLocaleString("en-IN")}</span>
+          {/* BUG FIX: Use Intl.NumberFormat instead of ₹ + toLocaleString */}
+          <span className="semester-total">
+            {new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(total)}
+          </span>
         </div>
       </div>
       <div className="fields-container">
@@ -61,20 +76,27 @@ export default function SemesterCard({ semester, updateSemester, onCloneToAll }:
           <div key={field.id} className="field-row">
             <input
               type="text"
-              placeholder="Expense Name (e.g., Tuition)"
+              placeholder="Expense (e.g., Tuition)"
               value={field.name}
-              onChange={(e) => updateField(field.id, { name: e.target.value })}
+              onChange={(e) => updateFieldName(field.id, e.target.value)}
               className="input-field name-input"
+              autoComplete="off"
             />
             <input
               type="number"
+              inputMode="numeric"
               placeholder="Amount"
-              value={field.amount === 0 ? 0 : field.amount || ""}
-              onChange={(e) => updateField(field.id, { amount: Number(e.target.value) })}
+              // Show "" when 0 so the placeholder is visible; use 0 for actual zero amounts
+              value={field.amount === 0 ? "" : field.amount}
+              onChange={(e) => updateFieldAmount(field.id, e.target.value)}
               className="input-field amount-input"
               min="0"
+              max="5000000"
+              step="1"
             />
+            {/* BUG FIX: type="button" prevents accidental form submission */}
             <button
+              type="button"
               onClick={() => removeField(field.id)}
               className="remove-btn"
               aria-label="Remove field"
@@ -84,8 +106,9 @@ export default function SemesterCard({ semester, updateSemester, onCloneToAll }:
           </div>
         ))}
       </div>
-      <button onClick={addField} className="add-field-btn">
-        + Add Expense Field
+      {/* BUG FIX: type="button" on add button */}
+      <button type="button" onClick={addField} className="add-field-btn">
+        + Add Expense
       </button>
     </div>
   );

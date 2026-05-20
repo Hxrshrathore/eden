@@ -1,0 +1,35 @@
+{
+  "name": "EDEN — Education Debt & Expense Navigator",
+  "short_name": "EDEN",
+  "description": "Navigate your education debt intelligently. Indian Education Loan EMI Calculator with IBA margin money, Section 80E tax deductions, CSIS subsidy checks, and Debt Health advisor.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#000000",
+  "theme_color": "#000000",
+  "orientation": "any",
+  "scope": "/",
+  "lang": "en-IN",
+  "categories": ["finance", "education", "utilities"],
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icons/icon-180.png",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ],
+  "screenshots": [],
+  "prefer_related_applications": false
+}

@@ -60,11 +60,17 @@ export default function ResultsDashboard({
   };
 
   // Compute Debt-to-Income (DTI) health metrics
-  const dtiRatio = expectedSalary > 0 ? (finalEMI / expectedSalary) * 100 : 0;
+  // Guard: if no salary entered, DTI is undefined (not "safe")
+  const hasSalary = expectedSalary > 0;
+  const dtiRatio = hasSalary ? (finalEMI / expectedSalary) * 100 : 0;
   let dtiStatus: "safe" | "moderate" | "critical" = "safe";
   let dtiText = "Safe (Low Risk)";
 
-  if (dtiRatio > 45) {
+  if (!hasSalary && finalEMI > 0) {
+    // Can't evaluate DTI without salary — treat as unknown, not safe
+    dtiStatus = "moderate";
+    dtiText = "Enter salary to evaluate risk";
+  } else if (dtiRatio > 45) {
     dtiStatus = "critical";
     dtiText = "Critical (High Risk of Debt Trap)";
   } else if (dtiRatio >= 30) {
@@ -72,8 +78,8 @@ export default function ResultsDashboard({
     dtiText = "Moderate (High Caution)";
   }
 
-  // Under IBA rules: Capped up to ₹7.5 Lakhs is collateral-free under CGFSEL
-  const collateralRequired = totalPrincipal > 750000;
+  // Under IBA rules: collateral-free up to ₹7.5 Lakhs (CGFSEL) — checked on the LOAN amount (bank disbursement), not total cost
+  const collateralRequired = bankDisbursementAmount > 750000;
 
   const exportPDF = () => {
     const doc = new jsPDF();
@@ -87,17 +93,12 @@ export default function ResultsDashboard({
     doc.setFont("helvetica", "bold");
     doc.setFontSize(20);
     doc.setTextColor(22, 22, 23);
-    doc.text("EduLoan", 14, 26);
-    
-    doc.setFont("helvetica", "oblique");
-    doc.setFontSize(20);
-    doc.setTextColor(134, 134, 139); // Apple Muted Gray
-    doc.text("Pro", 48, 26);
+    doc.text("EDEN", 14, 26);
 
     doc.setFont("helvetica", "normal");
     doc.setFontSize(9);
     doc.setTextColor(134, 134, 139);
-    doc.text("Intelligent Indian Education Loan & Debt Report", 14, 32);
+    doc.text("Education Debt & Expense Navigator", 14, 32);
 
     // 3. Metadata Panel
     doc.setFont("helvetica", "normal");
@@ -121,7 +122,7 @@ export default function ResultsDashboard({
       ["Expected Monthly Starting Salary", formatCurrencyPDF(expectedSalary)],
       ["Monthly EMI Payable", formatCurrencyPDF(finalEMI)],
       ["Debt-To-Income (DTI) Ratio", `${dtiRatio.toFixed(1)}% (${dtiText})`],
-      ["Collateral Requirement Status", collateralRequired ? "Tangible Collateral Security Required (> Rs. 7.5L)" : "100% Collateral-Free (<= Rs. 7.5L CGFSEL)"],
+      ["Collateral Requirement Status", collateralRequired ? `Tangible Collateral Required (Bank loan > Rs. 7.5L = Rs. ${new Intl.NumberFormat("en-IN").format(Math.round(bankDisbursementAmount))})` : "100% Collateral-Free (Bank loan <= Rs. 7.5L under CGFSEL)"],
       ["Student Margin Funding Required", `${formatCurrencyPDF(studentMarginAmount)} (${totalPrincipal > 400000 ? (studyInIndia ? "5% India margin" : "15% Abroad margin") : "0% under 4L"})`],
       ["Total Government Subsidized Interest Saved", formatCurrencyPDF(totalSubsidizedInterestSaved)],
       ["Total Tax Saved via Section 80E (8 Years)", formatCurrencyPDF(totalTaxSaved)],
@@ -168,7 +169,7 @@ export default function ResultsDashboard({
       ["Principal Added for Repayment Phase", formatCurrencyPDF(totalAtMoratoriumEnd)],
       ["Monthly EMI Payments", formatCurrencyPDF(finalEMI)],
       ["Total Overall Amount Repaid (EMI Phase)", formatCurrencyPDF(totalRepaymentAmount)],
-      ["Total Net Interest Paid by Student (After Tax)", formatCurrencyPDF(totalSimpleInterest + (totalRepaymentAmount - totalAtMoratoriumEnd) - totalTaxSaved)]
+      ["Total Net Interest Paid by Student (After Tax)", formatCurrencyPDF(Math.max(0, totalSimpleInterest + (totalRepaymentAmount - totalAtMoratoriumEnd) - totalTaxSaved))]
     ];
 
     autoTable(doc, {
@@ -259,7 +260,7 @@ export default function ResultsDashboard({
       }
     });
 
-    doc.save("EduLoan_Pro_Intelligent_Report.pdf");
+    doc.save("EDEN_Intelligent_Debt_Report.pdf");
   };
 
   return (
@@ -299,14 +300,20 @@ export default function ResultsDashboard({
             </div>
             
             <div className="dti-metric-block">
-              <div className="metric-val">{dtiRatio.toFixed(1)}%</div>
-              <div className="metric-label">of your monthly starting salary will go entirely to EMI.</div>
+              <div className="metric-val">
+                {hasSalary ? `${dtiRatio.toFixed(1)}%` : "—"}
+              </div>
+              <div className="metric-label">
+                {hasSalary
+                  ? "of your monthly starting salary will go entirely to EMI."
+                  : "Enter your expected salary in Settings to see your debt health score."}
+              </div>
             </div>
 
             <div className="meter-container">
               <div 
                 className={`meter-bar ${dtiStatus}`} 
-                style={{ width: `${Math.min(100, Math.max(8, dtiRatio))}%` }} 
+                style={{ width: `${Math.min(100, Math.max(hasSalary && finalEMI > 0 ? 4 : 0, dtiRatio))}%` }} 
               />
             </div>
 
@@ -415,13 +422,15 @@ export default function ResultsDashboard({
             </div>
 
             <div className="result-card">
-              <div className="result-label">Moratorium Simple Interest (Student Debt)</div>
+              <div className="result-label">
+                {payInterestDuringMoratorium ? "Simple Interest Paid During Study" : "Moratorium Simple Interest (Capitalized)"}
+              </div>
               <div className="result-value">{formatCurrency(totalSimpleInterest)}</div>
               <div className="result-subtext">
-                {payInterestDuringMoratorium 
-                  ? "Paid monthly by student (not capitalized)" 
-                  : "Simple interest capitalized and added to repayment principal"}
-                {eligibleCSIS && ` | Gov CSIS Subsidized: ${formatCurrency(totalSubsidizedInterestSaved)}`}
+                {payInterestDuringMoratorium
+                  ? "Paid monthly during study period — does not add to EMI principal"
+                  : "Accrued during study + moratorium — added to repayment principal"}
+                {eligibleCSIS && ` | CSIS Govt. Subsidy: ${formatCurrency(totalSubsidizedInterestSaved)}`}
               </div>
             </div>
 
@@ -429,9 +438,9 @@ export default function ResultsDashboard({
               <div className="result-label">Starting Repayment Principal</div>
               <div className="result-value">{formatCurrency(totalAtMoratoriumEnd)}</div>
               <div className="result-subtext">
-                {payInterestDuringMoratorium 
-                  ? "Equals Disbursed Principal" 
-                  : "Principal + Accrued Simple Interest"}
+                {payInterestDuringMoratorium
+                  ? `Bank Disbursement ${studentMarginAmount > 0 ? "(margin already paid by you)" : "(100% funded by bank)"}`
+                  : "Bank Disbursement + Capitalized Study Interest"}
               </div>
             </div>
 
@@ -453,44 +462,44 @@ export default function ResultsDashboard({
             <div className="result-card">
               <div className="result-label">Total Net Interest Paid by Student</div>
               <div className="result-value">
-                {formatCurrency(totalSimpleInterest + (totalRepaymentAmount - totalAtMoratoriumEnd) - totalTaxSaved)}
+                {formatCurrency(Math.max(0, totalSimpleInterest + (totalRepaymentAmount - totalAtMoratoriumEnd) - totalTaxSaved))}
               </div>
               <div className="result-subtext">
-                Repayment Interest + Moratorium Interest - Section 80E Tax Savings
+                Repayment Interest + Moratorium Interest − Section 80E Tax Savings
               </div>
             </div>
           </div>
 
           {/* Amortization Schedule Drawer */}
           {amortizationSchedule.length > 0 && (
-            <div className="schedule-drawer" style={{ marginTop: "2rem" }}>
-              <h3>Repayment Amortization Schedule (First 12 Months)</h3>
-              <div className="table-responsive" style={{ overflowX: "auto", marginTop: "1rem" }}>
-                <table className="schedule-table" style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.9rem" }}>
+            <div className="schedule-drawer">
+              <h3>Repayment Schedule (First 12 Months)</h3>
+              <div className="table-responsive">
+                <table className="schedule-table">
                   <thead>
-                    <tr style={{ borderBottom: "2px solid var(--card-border)", textAlign: "left" }}>
-                      <th style={{ padding: "0.5rem" }}>Month</th>
-                      <th style={{ padding: "0.5rem" }}>EMI</th>
-                      <th style={{ padding: "0.5rem" }}>Principal Paid</th>
-                      <th style={{ padding: "0.5rem" }}>Interest Paid</th>
-                      <th style={{ padding: "0.5rem" }}>Remaining Balance</th>
+                    <tr>
+                      <th>Month</th>
+                      <th>EMI</th>
+                      <th>Principal</th>
+                      <th>Interest</th>
+                      <th>Balance</th>
                     </tr>
                   </thead>
                   <tbody>
                     {amortizationSchedule.slice(0, 12).map((row) => (
-                      <tr key={row.month} style={{ borderBottom: "1px solid var(--card-border)" }}>
-                        <td style={{ padding: "0.5rem" }}>{row.month}</td>
-                        <td style={{ padding: "0.5rem" }}>{formatCurrency(row.emi)}</td>
-                        <td style={{ padding: "0.5rem" }}>{formatCurrency(row.principalPaid)}</td>
-                        <td style={{ padding: "0.5rem" }}>{formatCurrency(row.interestPaid)}</td>
-                        <td style={{ padding: "0.5rem" }}>{formatCurrency(row.balance)}</td>
+                      <tr key={row.month}>
+                        <td>{row.month}</td>
+                        <td>{formatCurrency(row.emi)}</td>
+                        <td>{formatCurrency(row.principalPaid)}</td>
+                        <td>{formatCurrency(row.interestPaid)}</td>
+                        <td>{formatCurrency(row.balance)}</td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
                 {amortizationSchedule.length > 12 && (
-                  <p style={{ fontSize: "0.8rem", color: "var(--text-secondary)", marginTop: "0.5rem", textAlign: "center" }}>
-                    Showing first 12 of {amortizationSchedule.length} payments. Export PDF for full report schedule.
+                  <p style={{ fontSize: "0.75rem", color: "var(--text-secondary)", padding: "0.5rem 0.75rem", textAlign: "center" }}>
+                    Showing 12 of {amortizationSchedule.length} months · Export PDF for full schedule
                   </p>
                 )}
               </div>

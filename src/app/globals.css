@@ -1,3 +1,8 @@
+/* =========================================================
+   EDEN — Mobile-First Global Stylesheet
+   Base: 320px mobile → scales up with min-width breakpoints
+   ========================================================= */
+
 :root {
   --bg-color: #000000;
   --card-bg: #161617;
@@ -5,20 +10,33 @@
   --input-bg: #222224;
   --text-primary: #f5f5f7;
   --text-secondary: #86868b;
-  --accent-primary: #0071e3; /* Apple Blue */
-  --accent-secondary: #ffffff; /* Apple White */
+  --accent-primary: #0071e3;
+  --accent-secondary: #ffffff;
   --danger: #ef4444;
   --safe: #10b981;
   --warning: #f59e0b;
   --font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  /* Safe area insets for notched phones */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
 }
 
-* {
+/* ── Reset ─────────────────────────────────────────────── */
+*, *::before, *::after {
   box-sizing: border-box;
   margin: 0;
   padding: 0;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html {
+  scroll-behavior: smooth;
+  font-size: 16px;
 }
 
 body {
@@ -26,77 +44,154 @@ body {
   color: var(--text-primary);
   font-family: var(--font-family);
   min-height: 100vh;
-  line-height: 1.47059;
-  letter-spacing: -0.022em;
+  min-height: 100dvh; /* dynamic viewport for mobile browser chrome */
+  line-height: 1.5;
+  letter-spacing: -0.015em;
+  overflow-x: hidden;
 }
 
+/* ── App Shell ──────────────────────────────────────────── */
 .calculator-container {
-  max-width: 1200px;
+  max-width: 1280px;
   margin: 0 auto;
-  padding: 3rem 1.5rem;
+  padding: 1.25rem 1rem;
+  /* Add bottom padding so sticky EMI bar doesn't cover content */
+  padding-bottom: calc(80px + var(--safe-bottom));
 }
 
+@media (min-width: 768px) {
+  .calculator-container {
+    padding: 2.5rem 1.5rem;
+    padding-bottom: 3rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .calculator-container {
+    padding: 3rem 2rem;
+  }
+}
+
+/* ── EDEN Logo & Header ─────────────────────────────────── */
 .app-header {
   text-align: center;
-  margin-bottom: 4rem;
+  margin-bottom: 2rem;
+  padding-top: var(--safe-top);
 }
 
 .app-header h1 {
-  font-size: 2.75rem;
-  font-weight: 700;
-  letter-spacing: -0.03em;
-  color: var(--text-primary);
-  margin-bottom: 0.5rem;
+  font-size: 2.5rem;
+  font-weight: 800;
+  letter-spacing: -0.05em;
+  margin-bottom: 0.2rem;
+  background: linear-gradient(180deg, #ffffff 0%, #a1a1a6 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  display: inline-block;
 }
 
-.app-header h1 .highlight-text {
-  font-weight: 300;
-  color: var(--text-secondary);
+@media (min-width: 480px) {
+  .app-header h1 {
+    font-size: 3rem;
+  }
 }
 
-.app-header p {
-  color: var(--text-secondary);
-  font-size: 1.15rem;
-  font-weight: 400;
+@media (min-width: 768px) {
+  .app-header {
+    margin-bottom: 3.5rem;
+  }
+  .app-header h1 {
+    font-size: 3.5rem;
+  }
+}
+
+.app-subtitle {
+  color: var(--text-primary) !important;
+  font-size: 1.05rem !important;
+  font-weight: 500 !important;
+  letter-spacing: -0.02em;
+  margin-top: 0.35rem;
+  margin-bottom: 0.25rem;
+}
+
+@media (min-width: 480px) {
+  .app-subtitle {
+    font-size: 1.2rem !important;
+  }
+}
+
+.app-tagline {
+  color: var(--text-secondary) !important;
+  font-size: 0.85rem !important;
+  font-weight: 400 !important;
+  font-style: italic;
   letter-spacing: -0.01em;
 }
 
+@media (min-width: 480px) {
+  .app-tagline {
+    font-size: 0.95rem !important;
+  }
+}
+
+/* ── Grid Layout: stacked on mobile, side-by-side on desktop ── */
 .grid-layout {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 2.5rem;
+  gap: 1.25rem;
 }
 
 @media (min-width: 1024px) {
   .grid-layout {
     grid-template-columns: 1fr 420px;
     align-items: start;
+    gap: 2rem;
   }
 }
 
-/* Card Styles */
+/* ── Cards ──────────────────────────────────────────────── */
 .card {
   background: var(--card-bg);
   border: 1px solid var(--card-border);
-  border-radius: 12px;
-  padding: 2rem;
-  transition: border-color 0.2s ease;
+  border-radius: var(--radius-md);
+  padding: 1.25rem;
+}
+
+@media (min-width: 480px) {
+  .card {
+    padding: 1.5rem;
+  }
+}
+
+@media (min-width: 768px) {
+  .card {
+    padding: 2rem;
+  }
 }
 
 .settings-card {
-  margin-bottom: 2rem;
+  margin-bottom: 0;
 }
 
 .settings-card h2,
 .semester-manager h2 {
-  margin-bottom: 1.75rem;
-  font-size: 1.35rem;
+  margin-bottom: 1.25rem;
+  font-size: 1.15rem;
   font-weight: 600;
   letter-spacing: -0.02em;
 }
 
+@media (min-width: 768px) {
+  .settings-card h2,
+  .semester-manager h2 {
+    margin-bottom: 1.75rem;
+    font-size: 1.35rem;
+  }
+}
+
+/* ── Input Groups ───────────────────────────────────────── */
 .input-group {
-  margin-bottom: 1.75rem;
+  margin-bottom: 1.35rem;
 }
 
 .input-group:last-child {
@@ -105,55 +200,65 @@ body {
 
 .input-group label {
   display: block;
-  font-size: 0.85rem;
+  font-size: 0.82rem;
   font-weight: 500;
   color: var(--text-secondary);
-  margin-bottom: 0.6rem;
+  margin-bottom: 0.5rem;
   letter-spacing: -0.01em;
+}
+
+@media (min-width: 480px) {
+  .input-group label {
+    font-size: 0.85rem;
+  }
 }
 
 .input-group small {
   display: block;
-  font-size: 0.75rem;
+  font-size: 0.72rem;
   color: var(--text-secondary);
-  margin-top: 0.4rem;
-  opacity: 0.8;
+  margin-top: 0.35rem;
+  opacity: 0.75;
+  line-height: 1.4;
 }
 
-/* Inputs & Form Fields */
+/* ── Inputs & Form Fields ───────────────────────────────── */
 .input-field {
   width: 100%;
   background: var(--input-bg);
   border: 1px solid var(--card-border);
   color: var(--text-primary);
-  padding: 0.8rem 1rem;
-  border-radius: 8px;
-  font-size: 0.95rem;
+  /* 48px min height for accessible tap targets on mobile */
+  padding: 0.85rem 1rem;
+  min-height: 48px;
+  border-radius: var(--radius-sm);
+  font-size: 1rem; /* 16px prevents iOS auto-zoom */
   font-family: inherit;
   transition: all 0.15s ease;
+  appearance: none;
+  -webkit-appearance: none;
 }
 
 .input-field:focus {
   outline: none;
   border-color: var(--accent-primary);
-  box-shadow: 0 0 0 3px rgba(0, 113, 227, 0.15);
+  box-shadow: 0 0 0 3px rgba(0, 113, 227, 0.18);
 }
 
 .input-field.emphasis {
   border-color: #444446;
+  font-size: 1.05rem;
+  font-weight: 500;
 }
 
-.input-field.emphasis:focus {
-  border-color: var(--accent-primary);
-}
-
-/* Segmented Toggles */
+/* ── Segmented Toggles ──────────────────────────────────── */
 .toggle-group {
   display: flex;
   background: var(--input-bg);
   border: 1px solid var(--card-border);
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   padding: 3px;
+  gap: 3px;
 }
 
 .toggle-btn {
@@ -161,12 +266,15 @@ body {
   background: transparent;
   border: none;
   color: var(--text-secondary);
-  padding: 0.6rem 0.8rem;
+  padding: 0.7rem 0.5rem;
+  min-height: 44px;
   border-radius: 6px;
   cursor: pointer;
-  font-size: 0.85rem;
+  font-size: 0.9rem;
   font-weight: 600;
+  font-family: inherit;
   transition: all 0.15s cubic-bezier(0.25, 0.1, 0.25, 1);
+  touch-action: manipulation;
 }
 
 .toggle-btn.active {
@@ -178,16 +286,79 @@ body {
   color: var(--text-primary);
 }
 
-/* Semester Manager Controls */
+/* ── Input Section Guided Tab Nav ───────────────────────── */
+.input-tabs-nav {
+  display: flex;
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-md);
+  padding: 4px;
+  margin-bottom: 1.25rem;
+  gap: 3px;
+}
+
+.input-tab-btn {
+  flex: 1;
+  background: transparent;
+  border: none;
+  color: var(--text-secondary);
+  padding: 0.65rem 0.4rem;
+  min-height: 44px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 0.75rem;
+  font-weight: 600;
+  font-family: inherit;
+  transition: all 0.2s cubic-bezier(0.25, 0.1, 0.25, 1);
+  text-align: center;
+  line-height: 1.2;
+  touch-action: manipulation;
+}
+
+@media (min-width: 480px) {
+  .input-tab-btn {
+    font-size: 0.82rem;
+    padding: 0.7rem 0.6rem;
+  }
+}
+
+@media (min-width: 768px) {
+  .input-tab-btn {
+    font-size: 0.87rem;
+    padding: 0.75rem 1rem;
+  }
+}
+
+.input-tab-btn.active {
+  background: var(--input-bg);
+  color: var(--text-primary);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+  border: 1px solid var(--card-border);
+}
+
+.input-tab-btn:hover:not(.active) {
+  color: var(--text-primary);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+/* ── Semester Manager ───────────────────────────────────── */
 .semester-manager {
-  margin-bottom: 2rem;
+  margin-bottom: 0;
 }
 
 .manager-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 2rem;
+  margin-bottom: 1.25rem;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+@media (min-width: 768px) {
+  .manager-header {
+    margin-bottom: 2rem;
+  }
 }
 
 .manager-header h2 {
@@ -197,19 +368,22 @@ body {
 .manager-controls {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: 0.5rem;
 }
 
 .control-btn {
   background: var(--input-bg);
   border: 1px solid var(--card-border);
   color: var(--text-primary);
-  padding: 0.5rem 1rem;
-  border-radius: 8px;
+  padding: 0.55rem 1rem;
+  min-height: 40px;
+  border-radius: var(--radius-sm);
   font-size: 0.85rem;
   font-weight: 600;
+  font-family: inherit;
   cursor: pointer;
   transition: all 0.2s ease;
+  touch-action: manipulation;
 }
 
 .control-btn:hover:not(:disabled) {
@@ -226,40 +400,49 @@ body {
   font-size: 0.85rem;
   font-weight: 600;
   color: var(--text-secondary);
-  padding: 0 0.25rem;
+  padding: 0 0.1rem;
 }
 
+/* ── Semester Grid ──────────────────────────────────────── */
 .semesters-grid {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 1.5rem;
+  gap: 1rem;
 }
 
-@media (min-width: 768px) {
+@media (min-width: 640px) {
   .semesters-grid {
     grid-template-columns: 1fr 1fr;
   }
 }
 
-/* Semester Cards */
+/* ── Semester Cards ─────────────────────────────────────── */
 .semester-card {
   background: var(--card-bg);
   border: 1px solid var(--card-border);
-  border-radius: 12px;
-  padding: 1.5rem;
+  border-radius: var(--radius-md);
+  padding: 1.1rem;
+}
+
+@media (min-width: 480px) {
+  .semester-card {
+    padding: 1.35rem;
+  }
 }
 
 .semester-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 1.5rem;
-  padding-bottom: 0.75rem;
+  margin-bottom: 1.1rem;
+  padding-bottom: 0.65rem;
   border-bottom: 1px solid var(--card-border);
+  flex-wrap: wrap;
+  gap: 0.5rem;
 }
 
 .semester-header h3 {
-  font-size: 1.05rem;
+  font-size: 0.95rem;
   font-weight: 600;
   letter-spacing: -0.01em;
 }
@@ -267,22 +450,25 @@ body {
 .header-actions {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: 0.5rem;
 }
 
 .clone-btn {
   background: var(--input-bg);
   border: 1px solid var(--card-border);
   color: var(--text-secondary);
-  padding: 0.3rem 0.6rem;
+  padding: 0.3rem 0.65rem;
+  min-height: 34px;
   border-radius: 6px;
-  font-size: 0.75rem;
+  font-size: 0.72rem;
   font-weight: 600;
+  font-family: inherit;
   cursor: pointer;
   display: flex;
   align-items: center;
-  gap: 0.25rem;
+  gap: 0.2rem;
   transition: all 0.15s ease;
+  touch-action: manipulation;
 }
 
 .clone-btn:hover {
@@ -292,7 +478,7 @@ body {
 }
 
 .semester-total {
-  font-size: 1.05rem;
+  font-size: 0.95rem;
   font-weight: 600;
   color: var(--text-primary);
 }
@@ -300,53 +486,63 @@ body {
 .fields-container {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: 0.65rem;
 }
 
 .field-row {
   display: flex;
-  gap: 0.5rem;
+  gap: 0.4rem;
+  align-items: stretch;
 }
 
 .name-input {
-  flex: 2;
+  flex: 1.8;
+  min-width: 0; /* prevent overflow */
 }
 
 .amount-input {
   flex: 1.2;
+  min-width: 0;
 }
 
 .remove-btn {
   background: transparent;
   border: 1px solid var(--card-border);
   color: var(--text-secondary);
-  border-radius: 8px;
-  width: 38px;
+  border-radius: var(--radius-sm);
+  width: 40px;
+  min-height: 44px;
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
   transition: all 0.15s ease;
+  font-size: 1rem;
+  touch-action: manipulation;
 }
 
 .remove-btn:hover {
   background: rgba(239, 68, 68, 0.1);
   color: var(--danger);
-  border-color: rgba(239, 68, 68, 0.2);
+  border-color: rgba(239, 68, 68, 0.25);
 }
 
 .add-field-btn {
   width: 100%;
-  margin-top: 1.25rem;
+  margin-top: 1rem;
   background: transparent;
   border: 1px dashed var(--card-border);
   color: var(--text-secondary);
-  padding: 0.75rem;
-  border-radius: 8px;
+  padding: 0.8rem;
+  min-height: 44px;
+  border-radius: var(--radius-sm);
   font-size: 0.85rem;
   font-weight: 600;
+  font-family: inherit;
   cursor: pointer;
   transition: all 0.2s ease;
+  touch-action: manipulation;
 }
 
 .add-field-btn:hover {
@@ -354,101 +550,94 @@ body {
   color: var(--text-primary);
 }
 
-/* Guided Input Stepper Tabs */
-.input-tabs-nav {
-  display: flex;
-  background: var(--card-bg);
-  border: 1px solid var(--card-border);
-  border-radius: 10px;
-  padding: 4px;
-  margin-bottom: 2rem;
-  gap: 4px;
-}
-
-.input-tab-btn {
-  flex: 1;
-  background: transparent;
-  border: none;
-  color: var(--text-secondary);
-  padding: 0.75rem 1rem;
-  border-radius: 6px;
-  cursor: pointer;
-  font-size: 0.85rem;
-  font-weight: 600;
-  transition: all 0.2s cubic-bezier(0.25, 0.1, 0.25, 1);
-  text-align: center;
-}
-
-.input-tab-btn.active {
-  background: var(--input-bg);
-  color: var(--text-primary);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
-  border: 1px solid var(--card-border);
-}
-
-.input-tab-btn:hover:not(.active) {
-  color: var(--text-primary);
-  background: rgba(255, 255, 255, 0.02);
-}
-
-@media (max-width: 640px) {
-  .input-tabs-nav {
-    flex-direction: column;
-    border-radius: 10px;
-  }
-  .input-tab-btn {
-    padding: 0.6rem;
-  }
-}
-
-/* Results Dashboard Tab HUD */
+/* ── Results Dashboard ──────────────────────────────────── */
 .results-dashboard {
   background: var(--card-bg);
   border: 1px solid var(--card-border);
-  border-radius: 12px;
-  padding: 2rem;
-  position: sticky;
-  top: 3rem;
+  border-radius: var(--radius-md);
+  padding: 1.25rem;
+}
+
+@media (min-width: 480px) {
+  .results-dashboard {
+    padding: 1.5rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .results-dashboard {
+    padding: 2rem;
+    position: sticky;
+    top: 1.5rem;
+    max-height: calc(100vh - 3rem);
+    overflow-y: auto;
+  }
 }
 
 .results-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 2rem;
+  margin-bottom: 1.25rem;
   flex-wrap: wrap;
-  gap: 1rem;
+  gap: 0.75rem;
+}
+
+@media (min-width: 768px) {
+  .results-header {
+    margin-bottom: 2rem;
+  }
 }
 
 .results-header h2 {
-  font-size: 1.35rem;
+  font-size: 1.1rem;
   font-weight: 600;
   letter-spacing: -0.02em;
 }
 
+@media (min-width: 480px) {
+  .results-header h2 {
+    font-size: 1.25rem;
+  }
+}
+
+/* ── Export Button ──────────────────────────────────────── */
 .export-btn {
   background: var(--accent-secondary);
   color: var(--bg-color);
   border: none;
-  padding: 0.6rem 1.2rem;
-  border-radius: 8px;
+  padding: 0.6rem 1rem;
+  min-height: 40px;
+  border-radius: var(--radius-sm);
   cursor: pointer;
-  font-size: 0.85rem;
+  font-size: 0.82rem;
   font-weight: 600;
+  font-family: inherit;
   transition: all 0.15s ease;
+  white-space: nowrap;
+  touch-action: manipulation;
+}
+
+@media (min-width: 480px) {
+  .export-btn {
+    padding: 0.6rem 1.2rem;
+    font-size: 0.85rem;
+  }
 }
 
 .export-btn:hover {
   background: #e8e8ed;
 }
 
+/* ── Dashboard Tabs ─────────────────────────────────────── */
 .dashboard-tabs {
   display: flex;
   background: var(--input-bg);
   border: 1px solid var(--card-border);
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   padding: 3px;
-  margin-bottom: 2rem;
+  margin-bottom: 1.5rem;
+  gap: 2px;
 }
 
 .tab-btn {
@@ -456,12 +645,21 @@ body {
   background: transparent;
   border: none;
   color: var(--text-secondary);
-  padding: 0.6rem;
+  padding: 0.65rem 0.5rem;
+  min-height: 42px;
   border-radius: 6px;
   cursor: pointer;
   font-weight: 600;
-  font-size: 0.85rem;
+  font-size: 0.8rem;
+  font-family: inherit;
   transition: all 0.15s ease;
+  touch-action: manipulation;
+}
+
+@media (min-width: 480px) {
+  .tab-btn {
+    font-size: 0.85rem;
+  }
 }
 
 .tab-btn.active {
@@ -473,36 +671,124 @@ body {
   color: var(--text-primary);
 }
 
-/* AI Smart Advisor Components */
+/* ── Sticky EMI Summary Bar (mobile-only) ───────────────── */
+.emi-sticky-bar {
+  display: flex;
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 100;
+  background: rgba(22, 22, 23, 0.95);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-top: 1px solid var(--card-border);
+  padding: 0.75rem 1rem;
+  padding-bottom: calc(0.75rem + var(--safe-bottom));
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+}
+
+@media (min-width: 1024px) {
+  .emi-sticky-bar {
+    display: none; /* Hidden on desktop — use the results panel instead */
+  }
+}
+
+.emi-sticky-label {
+  font-size: 0.72rem;
+  color: var(--text-secondary);
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.emi-sticky-value {
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+
+.emi-sticky-left {
+  flex: 1;
+}
+
+.emi-sticky-right {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+}
+
+.emi-sticky-chip {
+  background: var(--input-bg);
+  border: 1px solid var(--card-border);
+  border-radius: 6px;
+  padding: 0.35rem 0.6rem;
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  text-align: center;
+}
+
+.emi-sticky-chip span {
+  display: block;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-top: 0.1rem;
+}
+
+/* ── AI Smart Advisor Cards ─────────────────────────────── */
+.advisor-tab-content {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
 .advisor-card {
   border: 1px solid var(--card-border);
   border-radius: 10px;
-  padding: 1.5rem;
-  margin-bottom: 1.5rem;
+  padding: 1.1rem;
   background: rgba(255, 255, 255, 0.01);
+}
+
+@media (min-width: 480px) {
+  .advisor-card {
+    padding: 1.35rem;
+  }
 }
 
 .health-card .card-header {
   display: flex;
   justify-content: space-between;
-  align-items: center;
-  margin-bottom: 1.5rem;
+  align-items: flex-start;
+  margin-bottom: 1.25rem;
   flex-wrap: wrap;
   gap: 0.5rem;
 }
 
 .health-card h3 {
-  font-size: 1.05rem;
+  font-size: 0.95rem;
   font-weight: 600;
   color: var(--text-primary);
+}
+
+@media (min-width: 480px) {
+  .health-card h3 {
+    font-size: 1.05rem;
+  }
 }
 
 .status-badge {
   padding: 0.2rem 0.6rem;
   border-radius: 4px;
-  font-size: 0.75rem;
+  font-size: 0.68rem;
   font-weight: 700;
   letter-spacing: 0.02em;
+  white-space: nowrap;
 }
 
 .status-badge.safe {
@@ -521,21 +807,28 @@ body {
 }
 
 .dti-metric-block {
-  margin-bottom: 1.5rem;
+  margin-bottom: 1.25rem;
 }
 
 .dti-metric-block .metric-val {
-  font-size: 3.5rem;
+  font-size: 2.75rem;
   font-weight: 700;
   line-height: 1;
   color: var(--text-primary);
   letter-spacing: -0.04em;
 }
 
+@media (min-width: 480px) {
+  .dti-metric-block .metric-val {
+    font-size: 3.5rem;
+  }
+}
+
 .dti-metric-block .metric-label {
-  font-size: 0.8rem;
+  font-size: 0.78rem;
   color: var(--text-secondary);
-  margin-top: 0.4rem;
+  margin-top: 0.35rem;
+  line-height: 1.4;
 }
 
 /* Apple-style thin hairline gauge */
@@ -544,7 +837,7 @@ body {
   height: 4px;
   border-radius: 2px;
   overflow: hidden;
-  margin-bottom: 1.5rem;
+  margin-bottom: 1.25rem;
 }
 
 .meter-bar {
@@ -559,14 +852,20 @@ body {
 
 .advisor-advice {
   border-left: 2px solid var(--card-border);
-  padding-left: 1rem;
-  font-size: 0.85rem;
+  padding-left: 0.9rem;
+  font-size: 0.82rem;
   line-height: 1.5;
+}
+
+@media (min-width: 480px) {
+  .advisor-advice {
+    font-size: 0.85rem;
+  }
 }
 
 .advisor-advice strong {
   display: block;
-  margin-bottom: 0.4rem;
+  margin-bottom: 0.35rem;
   color: var(--text-primary);
   font-weight: 600;
 }
@@ -575,20 +874,20 @@ body {
   color: var(--text-secondary);
 }
 
-/* Regulatory Grid & Cards */
+/* ── Regulatory Grid ────────────────────────────────────── */
 .regulatory-grid {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: 0.65rem;
 }
 
 .indicator-card {
   background: rgba(255, 255, 255, 0.01);
   border: 1px solid var(--card-border);
   border-radius: 10px;
-  padding: 1rem 1.25rem;
+  padding: 0.9rem 1rem;
   display: flex;
-  gap: 1rem;
+  gap: 0.8rem;
   align-items: flex-start;
 }
 
@@ -598,106 +897,249 @@ body {
 .indicator-card.tax-benefit-active { border-left: 2px solid var(--accent-primary); }
 
 .card-icon {
-  font-size: 1.25rem;
+  font-size: 1.1rem;
   opacity: 0.9;
+  flex-shrink: 0;
+  padding-top: 0.1rem;
 }
 
 .card-info h4 {
-  font-size: 0.88rem;
+  font-size: 0.85rem;
   font-weight: 600;
   margin-bottom: 0.2rem;
   color: var(--text-primary);
 }
 
 .card-info p {
-  font-size: 0.78rem;
+  font-size: 0.76rem;
   color: var(--text-secondary);
-  line-height: 1.4;
+  line-height: 1.45;
 }
 
-/* Financial Results Grid & Slabs */
+/* ── Financial Results Grid ─────────────────────────────── */
+.numbers-tab-content {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
 .results-grid {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: 0.65rem;
 }
 
 .result-card {
   background: rgba(255, 255, 255, 0.01);
   border: 1px solid var(--card-border);
   border-radius: 10px;
-  padding: 1.25rem;
+  padding: 1rem 1.1rem;
 }
 
 .result-card.highlight {
-  background: rgba(0, 113, 227, 0.04);
-  border-color: rgba(0, 113, 227, 0.2);
+  background: rgba(0, 113, 227, 0.05);
+  border-color: rgba(0, 113, 227, 0.25);
 }
 
 .result-label {
-  font-size: 0.82rem;
+  font-size: 0.75rem;
   font-weight: 500;
   color: var(--text-secondary);
-  margin-bottom: 0.3rem;
+  margin-bottom: 0.25rem;
 }
 
 .result-value {
-  font-size: 1.35rem;
+  font-size: 1.2rem;
   font-weight: 600;
   color: var(--text-primary);
   letter-spacing: -0.01em;
 }
 
+@media (min-width: 480px) {
+  .result-value {
+    font-size: 1.35rem;
+  }
+}
+
 .result-card.highlight .result-value {
-  font-size: 2.25rem;
+  font-size: 1.75rem;
   font-weight: 700;
   color: var(--text-primary);
   letter-spacing: -0.03em;
 }
 
-.result-subtext {
-  font-size: 0.75rem;
-  color: var(--text-secondary);
-  margin-top: 0.3rem;
-  opacity: 0.8;
+@media (min-width: 480px) {
+  .result-card.highlight .result-value {
+    font-size: 2rem;
+  }
 }
 
-/* Dropdown Select System */
+.result-subtext {
+  font-size: 0.72rem;
+  color: var(--text-secondary);
+  margin-top: 0.25rem;
+  opacity: 0.8;
+  line-height: 1.35;
+}
+
+/* ── Select / Dropdown ──────────────────────────────────── */
 .select-field {
   appearance: none;
+  -webkit-appearance: none;
   cursor: pointer;
   background-image: url("data:image/svg+xml;charset=UTF-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2386868b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right 1rem center;
   background-size: 0.9em;
   padding-right: 2.5rem;
+  font-size: 1rem; /* 16px prevents iOS auto-zoom on select */
 }
 
+/* ── Smart Badge ────────────────────────────────────────── */
 .smart-badge {
   background: var(--input-bg);
   border: 1px solid var(--card-border);
   color: var(--text-primary);
-  padding: 0.15rem 0.35rem;
+  padding: 0.12rem 0.35rem;
   border-radius: 4px;
-  font-size: 0.65rem;
+  font-size: 0.6rem;
   font-weight: 700;
-  margin-right: 0.4rem;
+  margin-right: 0.35rem;
   vertical-align: middle;
 }
 
+/* ── Amortization Schedule Drawer ───────────────────────── */
+.schedule-drawer {
+  margin-top: 1.5rem;
+}
+
 .schedule-drawer h3 {
-  font-size: 1.05rem;
+  font-size: 0.95rem;
   font-weight: 600;
-  margin-bottom: 1rem;
+  margin-bottom: 0.85rem;
+}
+
+.table-responsive {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--card-border);
+}
+
+.schedule-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.82rem;
+  white-space: nowrap;
 }
 
 .schedule-table th {
-  font-size: 0.8rem;
+  font-size: 0.72rem;
   font-weight: 600;
   color: var(--text-secondary);
+  padding: 0.55rem 0.75rem;
+  text-align: left;
+  border-bottom: 1px solid var(--card-border);
+  background: var(--input-bg);
 }
 
 .schedule-table td {
-  font-size: 0.82rem;
+  font-size: 0.8rem;
   color: var(--text-secondary);
+  padding: 0.5rem 0.75rem;
+  border-bottom: 1px solid rgba(51, 51, 54, 0.5);
 }
+
+.schedule-table tr:last-child td {
+  border-bottom: none;
+}
+
+/* ── Utility ────────────────────────────────────────────── */
+.emi-value {
+  color: var(--text-primary) !important;
+}
+
+/* ── Tablet+ Layout Enhancements (768px) ────────────────── */
+@media (min-width: 768px) {
+  /* Results grid goes 2-col on tablet */
+  .results-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.75rem;
+  }
+
+  /* Make EMI highlight card always span full row */
+  .result-card.highlight {
+    grid-column: 1 / -1;
+  }
+
+  /* Regulatory grid stays stacked but gets better spacing */
+  .regulatory-grid {
+    gap: 0.75rem;
+  }
+}
+
+/* ── Desktop Layout Enhancements (1024px) ───────────────── */
+@media (min-width: 1024px) {
+  /* Restore 1-col results grid since the sidebar is narrower */
+  .results-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+  }
+
+  .result-card.highlight {
+    grid-column: unset;
+  }
+
+  /* Input order reset — desktop shows input left, results right naturally */
+  .input-section {
+    order: 1 !important;
+  }
+
+  .results-section {
+    order: 2 !important;
+  }
+
+  /* Extra breathing room on the dashboard tabs at desktop size */
+  .dashboard-tabs {
+    margin-bottom: 1.75rem;
+  }
+
+  /* Results Dashboard scrollable sidebar */
+  .results-dashboard {
+    max-height: calc(100vh - 4rem);
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--card-border) transparent;
+  }
+
+  .results-dashboard::-webkit-scrollbar {
+    width: 4px;
+  }
+
+  .results-dashboard::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .results-dashboard::-webkit-scrollbar-thumb {
+    background: var(--card-border);
+    border-radius: 2px;
+  }
+}
+
+/* ── Landscape Phone (≥480px, max-height: 500px) ────────── */
+@media (min-width: 480px) and (max-height: 500px) {
+  .app-header {
+    margin-bottom: 1rem;
+  }
+
+  .app-header h1 {
+    font-size: 2rem;
+  }
+
+  .calculator-container {
+    padding-top: 0.75rem;
+  }
+}
+

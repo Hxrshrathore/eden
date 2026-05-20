@@ -15,34 +15,35 @@ export default function SemesterManager({ semesters, setSemesters, onCloneToAll 
   const minSemesters = 2;
 
   const generateDefaultFields = (): ExpenseField[] => [
-    { id: Math.random().toString(36).substr(2, 9), name: "Tuition Fee", amount: 0 },
+    { id: crypto.randomUUID(), name: "Tuition Fee", amount: 0 },
   ];
 
   const addSemesters = () => {
-    if (semesters.length >= maxSemesters) return;
-    
-    // Add two semesters at a time to ensure it remains even
-    const newSemesters = [
-      ...semesters,
-      {
-        id: `sem-${semesters.length + 1}`,
-        name: `Semester ${semesters.length + 1}`,
+    setSemesters((prev) => {
+      // Guard inside functional updater — always acts on current state, never stale
+      if (prev.length >= maxSemesters) return prev;
+      const next = [...prev];
+      const base = prev.length;
+      next.push({
+        id: crypto.randomUUID(),
+        name: `Semester ${base + 1}`,
         fields: generateDefaultFields(),
-      },
-      {
-        id: `sem-${semesters.length + 2}`,
-        name: `Semester ${semesters.length + 2}`,
-        fields: generateDefaultFields(),
-      },
-    ];
-    setSemesters(newSemesters);
+      });
+      if (next.length < maxSemesters) {
+        next.push({
+          id: crypto.randomUUID(),
+          name: `Semester ${base + 2}`,
+          fields: generateDefaultFields(),
+        });
+      }
+      return next;
+    });
   };
 
   const removeSemesters = () => {
     if (semesters.length <= minSemesters) return;
-    
-    // Remove two semesters at a time
-    setSemesters(semesters.slice(0, semesters.length - 2));
+    // BUG FIX: use functional form of setSemesters to always act on latest state
+    setSemesters((prev) => prev.slice(0, Math.max(minSemesters, prev.length - 2)));
   };
 
   const updateSemester = (id: string, updatedSemester: Semester) => {
@@ -56,20 +57,23 @@ export default function SemesterManager({ semesters, setSemesters, onCloneToAll 
       <div className="manager-header">
         <h2>Semester Breakdown</h2>
         <div className="manager-controls">
-          <button 
-            onClick={removeSemesters} 
+          {/* BUG FIX: type="button" on all control buttons */}
+          <button
+            type="button"
+            onClick={removeSemesters}
             disabled={semesters.length <= minSemesters}
             className="control-btn"
           >
-            - Remove 2 Semesters
+            − Remove 2
           </button>
-          <span className="semester-count">{semesters.length} Semesters</span>
-          <button 
-            onClick={addSemesters} 
+          <span className="semester-count">{semesters.length} Sems</span>
+          <button
+            type="button"
+            onClick={addSemesters}
             disabled={semesters.length >= maxSemesters}
             className="control-btn"
           >
-            + Add 2 Semesters
+            + Add 2
           </button>
         </div>
       </div>
